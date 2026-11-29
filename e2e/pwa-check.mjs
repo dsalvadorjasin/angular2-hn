@@ -106,7 +106,7 @@ try {
     console.log('Lazy routes: one retry per path, a reload button on persistent failure, and the marker cleared after success.');
 
     await checkChunkUpgrade(browser, baseURL, fixtures);
-    console.log('Workbox deployment: a missing old chunk triggered one reload into the new build.');
+    console.log('Workbox deployment: an old chunk returning either 404 or rewritten index.html (200) triggered one reload into the new build.');
 
     await checkLegacyWorkerUpgrade(browser, baseURL, fixtures);
     console.log('Legacy Angular service worker: the same tab reloaded its Angular item URL into React under Workbox control; only scoped caches were removed.');
