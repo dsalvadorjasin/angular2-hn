@@ -96,6 +96,8 @@ BASE_URL=http://127.0.0.1:4173 npm run e2e
 The dev server does not register the service worker. With the production preview
 running, use `npm run test:pwa` to verify cached data and navigation offline in Chromium.
 When deploying `dist/`, serve `index.html` for client-side routes and use HTTPS.
+Tabs left open from the Angular version switch to React on their next page reload
+or full navigation, without being redirected to the route they originally opened.
 
 ### Reproducing the Angular baseline
 

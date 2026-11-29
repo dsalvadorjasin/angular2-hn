@@ -108,8 +108,8 @@ try {
     await checkChunkUpgrade(browser, baseURL, fixtures);
     console.log('Workbox deployment: a missing old chunk triggered one reload into the new build.');
 
-    await checkLegacyWorkerUpgrade(browser, baseURL, fixtures['/news?page=1']);
-    console.log('Legacy Angular service worker: the same tab migrated to React under Workbox control; only its scoped caches were removed.');
+    await checkLegacyWorkerUpgrade(browser, baseURL, fixtures);
+    console.log('Legacy Angular service worker: the same tab reloaded its Angular item URL into React under Workbox control; only scoped caches were removed.');
 } finally {
     await browser.close();
 }

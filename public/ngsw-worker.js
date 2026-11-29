@@ -6,8 +6,7 @@ self.addEventListener('activate', event => {
         const prefix = `ngsw:${new URL(self.registration.scope).pathname}:`;
         await Promise.all(keys.filter(key => key.startsWith(prefix)).map(key => caches.delete(key)));
         await self.clients.claim();
-        const clients = await self.clients.matchAll({ type: 'window' });
+        // Reloading from a tab preserves its current history entry; WindowClient.url can be stale.
         await self.registration.unregister();
-        await Promise.allSettled(clients.map(client => client.navigate(client.url)));
     })());
 });

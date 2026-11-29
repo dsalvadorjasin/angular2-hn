@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -7,30 +6,27 @@ import { URL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { expect } from '@playwright/test';
 
-const legacyHtml = '<!doctype html><title>Legacy Angular shell</title><app-root>Legacy Angular shell</app-root>' +
-    "<script>navigator.serviceWorker.register('/ngsw-worker.js');</script>";
-const legacyManifest = {
-    configVersion: 1,
-    timestamp: 1,
-    index: '/index.html',
-    assetGroups: [{ name: 'app', installMode: 'prefetch', updateMode: 'prefetch', urls: ['/index.html'], patterns: [] }],
-    dataGroups: [],
-    hashTable: { '/index.html': createHash('sha1').update(legacyHtml).digest('hex') },
-    navigationUrls: [{ positive: true, regex: '^/.*$' }],
+const legacyContentTypes = {
+    js: 'text/javascript',
+    css: 'text/css',
+    json: 'application/json',
+    ico: 'image/x-icon',
+    html: 'text/html',
 };
 
-export async function checkLegacyWorkerUpgrade(browser, productionUrl, news) {
+export async function checkLegacyWorkerUpgrade(browser, productionUrl, fixtures) {
     const originalWorker = gunzipSync(await readFile(new URL('./fixtures/angular9/ngsw-worker.js.gz', import.meta.url)));
+    const legacyFiles = JSON.parse(gunzipSync(await readFile(new URL('./fixtures/angular9/app.json.gz', import.meta.url))));
     let reactDeployed = false;
     const server = createServer(async (request, response) => {
         const path = new URL(request.url, 'http://127.0.0.1').pathname;
         if (!reactDeployed) {
             if (path === '/ngsw-worker.js') {
                 response.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' }).end(originalWorker);
-            } else if (path === '/ngsw.json') {
-                response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(legacyManifest));
             } else {
-                response.writeHead(200, { 'content-type': 'text/html' }).end(legacyHtml);
+                const file = Object.hasOwn(legacyFiles, path) ? path : '/index.html';
+                const type = legacyContentTypes[file.split('.').at(-1)];
+                response.writeHead(200, { 'content-type': type }).end(Buffer.from(legacyFiles[file], 'base64'));
             }
             return;
         }
@@ -52,25 +48,40 @@ export async function checkLegacyWorkerUpgrade(browser, productionUrl, news) {
         const context = await browser.newContext({ baseURL });
         try {
             await context.route('https://www.google-analytics.com/**', route => route.fulfill({ body: '' }));
-            await context.route('https://node-hnapi.herokuapp.com/news?page=1', route => route.fulfill({
-                json: news, headers: { 'access-control-allow-origin': '*' },
-            }));
+            const discussion = fixtures['/item/1'];
+            await context.route('https://node-hnapi.herokuapp.com/**', route => {
+                const { pathname, search } = new URL(route.request().url());
+                const data = fixtures[pathname + search];
+                return route.fulfill({
+                    json: pathname === '/news' ? [{ ...data[0], id: discussion.id }] : data,
+                    headers: { 'access-control-allow-origin': '*' },
+                });
+            });
             const page = await context.newPage();
             await page.goto('/news/1');
             await page.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL.endsWith('/ngsw-worker.js'));
             const legacyNavigation = await page.reload();
             assert(legacyNavigation.fromServiceWorker());
-            await expect(page.locator('app-root')).toHaveText('Legacy Angular shell');
+            const itemURL = new URL('/item/1', baseURL).href;
+            await page.locator('app-root .subtext-laptop a[href="/item/1"]').first().click();
+            await expect(page).toHaveURL(itemURL);
+            await expect(page.locator('app-root .comment-list > li')).toHaveCount(discussion.comments.length);
+            assert.equal(await page.evaluate(() => performance.getEntriesByType('navigation')[0].name), new URL('/news/1', baseURL).href);
             await page.evaluate(async () => { await caches.open('ngsw:/other-app/:unrelated:assets'); });
-            await page.waitForFunction(async () => (await caches.keys()).some(key => key.startsWith('ngsw:/:') && key.endsWith(':app:cache')));
+            assert(await page.evaluate(async () => (await caches.keys()).some(key => key.startsWith('ngsw:/:') && key.endsWith(':app:cache'))));
 
             reactDeployed = true;
             // Trigger the update check the browser ordinarily schedules on navigation.
             await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
             // Angular's idle update check can hold the old worker open for five seconds.
-            await expect(page.locator('#root ol .title').first()).toHaveText(news[0].title, { timeout: 20_000 });
+            await expect.poll(() => page.evaluate(async () =>
+                !await navigator.serviceWorker.getRegistration() &&
+                navigator.serviceWorker.controller?.state === 'activated'), { timeout: 20_000 }).toBe(true);
+            await expect(page).toHaveURL(itemURL);
+            await page.reload();
+            await expect(page.locator('#root .comment-list > li')).toHaveCount(discussion.comments.length);
             await page.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL.endsWith('/sw.js'));
-            assert.equal(page.url(), new URL('/news/1', baseURL).href);
+            await expect(page).toHaveURL(itemURL);
             const keys = await page.evaluate(() => caches.keys());
             assert(!keys.some(key => key.startsWith('ngsw:/:')));
             assert(keys.includes('ngsw:/other-app/:unrelated:assets'));
