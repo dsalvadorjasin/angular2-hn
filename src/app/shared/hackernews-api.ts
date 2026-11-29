@@ -22,9 +22,13 @@ export function fetchFeed(feed: FeedType, page: number, signal: AbortSignal): Pr
 export async function fetchItem(id: string, signal: AbortSignal): Promise<ItemDetails> {
     const item = await request<Item>(`${baseUrl}/item/${encodeURIComponent(id)}`, signal);
     const options = item.type === 'poll' ? item.poll ?? [] : [];
-    const results = await Promise.allSettled(options.map((option, index) =>
-        request<PollResult>(`${baseUrl}/item/${Number.isInteger(option) ? option : item.id + index + 1}`, signal)
-    ));
+    const results = await Promise.allSettled(options.map((option, index) => {
+        if (option && typeof option === 'object' && typeof option.points === 'number' && typeof option.content === 'string') {
+            return option;
+        }
+        const optionId = Number.isInteger(option) ? option : item.id + index + 1;
+        return request<PollResult>(`${baseUrl}/item/${optionId}`, signal);
+    }));
     const pollResults = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
 
     return {

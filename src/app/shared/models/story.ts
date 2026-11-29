@@ -18,7 +18,7 @@ export interface Item extends Story {
     content?: string;
     text?: string;
     comments?: Comment[];
-    poll?: number[];
+    poll?: (number | PollResult | null)[];
 }
 
 export interface ItemDetails extends Item {
