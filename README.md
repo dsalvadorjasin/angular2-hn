@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  A progressive Hacker News client built with Angular
+  A progressive Hacker News client built with React
 </p>
 
 <p align="center">
@@ -14,7 +14,6 @@
 
 <p align="center">
   <a href="/CONTRIBUTING.md"><img alt="PRs Welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg"></a>
-  <a href="https://travis-ci.org/housseindjirdeh/angular2-hn"><img alt="Build Status" src="https://travis-ci.org/housseindjirdeh/angular2-hn.svg?branch=master"></a>
 </p>
 
 ---
@@ -43,7 +42,9 @@
 
 ## Offline Support
 
-This app uses [Workbox](https://workboxjs.org/) to generate a service worker as part of the build step to load quickly and work offline.
+Vite PWA uses [Workbox](https://workboxjs.org/) to precache the production app shell and static assets, including the lazy item and profile routes. The service worker also caches successful HN API responses, so previously visited pages can be reopened offline. Pages whose data was not cached show the offline/error state.
+
+The production build keeps a retirement worker at the legacy Angular service-worker URL so existing installs can transition to the new app on reload.
 
 ## Manifest
 
@@ -71,18 +72,45 @@ More to come!
 
 Feel free to send me feedback on [twitter](https://twitter.com/hdjirdeh) or [file an issue](https://github.com/hdjirdeh/angular2-hn/issues/new)! Feature requests are always welcome.
 
-## Build process
+## Development
 
-Note: This project has been ejected (with AOT + production settings) in order to customize Webpack configurations.
+Use Node.js 22.13+ (22 LTS) or 24+; the migration was verified on Node.js 24.22.2.
 
- - Clone or download the repo
- - `npm install`
- - `npm start` to run the application with webpack-dev-server or `npm build` to kick off a fresh build and update the output directory (`dist/`)
+```sh
+npm ci
+npm run dev                 # http://127.0.0.1:5173 (npm start also works)
+npm run typecheck
+npm run lint
+npm run build               # production assets and service worker in dist/
+npm run preview             # serve the production build at http://127.0.0.1:4173
+npx playwright install chromium
+npm test                    # starts/reuses the dev server and runs the fixture-based contract
+```
 
-Note: Any Service Worker changes will not be reflected when you run the application locally in development. To test service worker changes:
- - `npm build`
- - `npm run precache` to generate the service worker file
- - `npm run static-serve` to load the application along with the service worker asset using [live-server](https://github.com/tapio/live-server)
+To run the same tests against an already running build, set its origin:
+
+```sh
+BASE_URL=http://127.0.0.1:4173 npm run e2e
+```
+
+The dev server does not register the service worker. With the production preview
+running, use `npm run test:pwa` to verify cached data and navigation offline in Chromium.
+When deploying `dist/`, serve `index.html` for client-side routes and use HTTPS.
+
+### Reproducing the Angular baseline
+
+The unchanged Playwright specifications were first run against Angular in
+commit `cc4111e`. In a separate worktree at that commit, run:
+
+```sh
+npx -y -p node@14 -p yarn@1 -c 'yarn install --frozen-lockfile --ignore-engines'
+npx -y -p node@14 -c './node_modules/.bin/ng build'
+npx -y -p node@14 -c './node_modules/.bin/ng serve --host 127.0.0.1 --port 4200'
+```
+
+Angular was verified on Node.js 14.21.3. Playwright itself requires modern
+Node.js: in another terminal in that worktree, use Node.js 22 or 24 and run
+`npx playwright install chromium`, then `npm run e2e`.
 
 ## Contributors
 

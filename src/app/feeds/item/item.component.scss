@@ -1,5 +1,4 @@
-@import "../../shared/scss/media";
-@import "../../shared/scss/theme_variables";
+@use "../../shared/scss/media" as *;
 
 p {
     margin: 2px 0;

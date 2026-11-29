@@ -1,4 +1,42 @@
-@import "./app/shared/scss/themes";
+@use "sass:meta";
+@use "./app/shared/scss/themes";
+@use "./app/app.component";
+@use "./app/core/footer/footer.component";
+@use "./app/shared/components/error-message/error-message.component";
+@use "./app/shared/components/loader/loader.component";
+
+.site-header {
+  @include meta.load-css("./app/core/header/header.component");
+  @include meta.load-css("./app/core/settings/settings.component");
+}
+
+.feed-page {
+  @include meta.load-css("./app/feeds/feed/feed.component");
+}
+
+.item-block {
+  @include meta.load-css("./app/feeds/item/item.component");
+}
+
+.item-page {
+  @include meta.load-css("./app/item-details/item-details.component");
+}
+
+.comment {
+  @include meta.load-css("./app/item-details/comment/comment.component");
+}
+
+.user-page {
+  @include meta.load-css("./app/user/user.component");
+}
+
+.back-button {
+  appearance: none;
+  border: 0;
+  box-sizing: content-box;
+  cursor: pointer;
+  padding: 0;
+}
 
 html {
   height: 100%;
@@ -34,10 +72,10 @@ pre {
   }
 }
 
-app-root:empty + .app-loader {
+#root:empty + .app-loader {
     opacity: 1;
     z-index: 100;
 }
-app-root:empty + .app-loader .logo {
+#root:empty + .app-loader .logo {
     width: 20vh;
 }

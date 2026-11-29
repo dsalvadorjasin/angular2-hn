@@ -1,9 +1,4 @@
-@import "../shared/scss/media";
-@import "../shared/scss/theme_variables";
-
-:host >>> pre {
-  white-space: pre-wrap;
-}
+@use "../shared/scss/media" as *;
 
 .profile {
   padding: 30px;

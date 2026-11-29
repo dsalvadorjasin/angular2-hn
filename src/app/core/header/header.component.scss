@@ -1,5 +1,4 @@
-@import "../../shared/scss/media";
-@import "../../shared/scss/theme_variables";
+@use "../../shared/scss/media" as *;
 
 #header {
   color: #fff;
@@ -51,7 +50,7 @@
   }
 }
 
-h1 {
+#header h1 {
   font-weight: normal;
   display: inline-block;
   vertical-align:middle;
@@ -111,6 +110,10 @@ h1 {
     margin: 0 5px;
     letter-spacing: 1.8px;
 
+    &:visited {
+      color: hsla(0,0%,100%,.9);
+    }
+
     &:hover {
       color: #fff;
     }
@@ -119,6 +122,13 @@ h1 {
   .active {
     color: #fff;
   }
+}
+
+.settings-toggle {
+  display: block;
+  background: none;
+  border: 0;
+  padding: 0;
 }
 
 .info {

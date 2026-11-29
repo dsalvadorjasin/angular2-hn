@@ -1,10 +1,10 @@
-export class Comment {
+export interface Comment {
     id: number;
     level: number;
     user: string;
     time: number;
     time_ago: string;
     content: string;
-    deleted: boolean;
-    comments: Comment[];
+    deleted?: boolean;
+    comments?: Comment[];
 }

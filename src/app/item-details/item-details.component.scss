@@ -1,5 +1,4 @@
-@import "../shared/scss/media";
-@import "../shared/scss/theme_variables";
+@use "../shared/scss/media" as *;
 
 .main-content {
   position: relative;
@@ -35,7 +34,7 @@
   margin-bottom: 15px;
 }
 
-p {
+.laptop > p, .title-block, .subject {
   margin: 2px 0;
 }
 
@@ -44,7 +43,7 @@ p {
   margin-top: 20px;
 }
 
-a {
+.laptop a, .mobile a {
   cursor: pointer;
   text-decoration: none;
 }

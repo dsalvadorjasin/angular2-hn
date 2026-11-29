@@ -1,13 +1,10 @@
-@import "../../shared/scss/media";
-@import "../../shared/scss/theme_variables";
+@use "../../shared/scss/media" as *;
 
-:host >>> {
-  a {
-    font-weight: bold;
-    text-decoration: none;
-    &:hover {
-      text-decoration: underline;
-    }
+a {
+  font-weight: bold;
+  text-decoration: none;
+  &:hover {
+    text-decoration: underline;
   }
 }
 
@@ -58,6 +55,16 @@
   font-size: 13px;
   letter-spacing: 2px;
   cursor: pointer;
+}
+
+button.collapse {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
 }
 
 .comment-tree {

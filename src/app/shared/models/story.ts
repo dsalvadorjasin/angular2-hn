@@ -1,21 +1,27 @@
-import { Comment } from './comment';
-import { FeedType } from './feed-type.type';
-import { PollResult } from './poll-result';
+import type { Comment } from './comment';
+import type { PollResult } from './poll-result';
 
-export class Story {
+export interface Story {
     id: number;
     title: string;
-    points: number;
-    user: string;
+    points: number | null;
+    user: string | null;
     time: number;
-    time_ago: number;
-    type: FeedType;
-    url: string;
-    domain: string;
-    comments: Comment[];
+    time_ago: string;
+    type: string;
+    url?: string;
+    domain?: string | null;
     comments_count: number;
-    poll: PollResult[];
-    poll_votes_count: number;
-    deleted: boolean;
-    dead: boolean;
+}
+
+export interface Item extends Story {
+    content?: string;
+    text?: string;
+    comments?: Comment[];
+    poll?: number[];
+}
+
+export interface ItemDetails extends Item {
+    pollResults: PollResult[];
+    pollVotesCount: number;
 }
