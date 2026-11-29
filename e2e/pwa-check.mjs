@@ -29,6 +29,7 @@ try {
     assert.equal(manifest.ok(), true);
     const { display, id, start_url } = await manifest.json();
     assert.equal(display, 'standalone');
+    assert.equal(start_url, './?utm_source=web_app_manifest');
     const start = new URL(start_url, manifest.url());
     assert.equal(new URL(id ?? start, start).href, new URL('/?utm_source=web_app_manifest', baseURL).href);
     await page.goto('/news/1');
