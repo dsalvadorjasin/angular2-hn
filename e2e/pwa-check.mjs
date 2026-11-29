@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { env } from 'node:process';
 import { URL } from 'node:url';
 import { chromium, expect } from '@playwright/test';
+import { checkChunkUpgrade } from './chunk-upgrade-check.mjs';
 import { checkLegacyWorkerUpgrade } from './legacy-worker-check.mjs';
 
 const baseURL = env.BASE_URL || 'http://127.0.0.1:4173';
@@ -103,6 +104,9 @@ try {
         await chunkContext.close();
     }
     console.log('Lazy routes: one retry per path, a reload button on persistent failure, and the marker cleared after success.');
+
+    await checkChunkUpgrade(browser, baseURL, fixtures);
+    console.log('Workbox deployment: a missing old chunk triggered one reload into the new build.');
 
     await checkLegacyWorkerUpgrade(browser, baseURL, fixtures['/news?page=1']);
     console.log('Legacy Angular service worker: the same tab migrated to React under Workbox control; only its scoped caches were removed.');
