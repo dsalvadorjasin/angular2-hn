@@ -3,7 +3,6 @@ import { readFile } from 'node:fs/promises';
 import { env } from 'node:process';
 import { URL } from 'node:url';
 import { chromium, expect } from '@playwright/test';
-import { checkLegacyWorkerUpgrade } from './legacy-worker-check.mjs';
 
 const baseURL = env.BASE_URL || 'http://127.0.0.1:4173';
 const fixtures = JSON.parse(await readFile(new URL('./hn-fixtures.json', import.meta.url), 'utf8'));
@@ -84,8 +83,21 @@ try {
     }
     console.log('Lazy routes: one reload recovers a transient chunk failure; a persistent one shows a reload button.');
 
-    await checkLegacyWorkerUpgrade(browser, baseURL, fixtures['/news?page=1']);
-    console.log('Legacy Angular service worker: the same tab switched from Angular cache to React under Workbox control.');
+    const legacyContext = await browser.newContext({ baseURL });
+    const legacyPage = await legacyContext.newPage();
+    await legacyPage.route('**/legacy-worker-check', route => route.fulfill({ contentType: 'text/html', body: '<title>Legacy worker check</title>' }));
+    await legacyPage.goto('/legacy-worker-check');
+    await legacyPage.evaluate(async () => {
+        await caches.open('ngsw:/:old:assets');
+        await caches.open('ngsw:/other-app/:unrelated:assets');
+        await navigator.serviceWorker.register('/ngsw-worker.js');
+    });
+    await legacyPage.waitForFunction(async () => {
+        const keys = await caches.keys();
+        return !await navigator.serviceWorker.getRegistration() && !keys.includes('ngsw:/:old:assets') &&
+            keys.includes('ngsw:/other-app/:unrelated:assets');
+    });
+    console.log('Legacy Angular service worker: registration retired, only its scoped cache removed.');
 } finally {
     await browser.close();
 }
