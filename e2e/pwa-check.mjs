@@ -67,9 +67,10 @@ try {
             json: fixtures['/item/1'], headers: { 'access-control-allow-origin': '*' },
         }));
         let chunkAttempts = 0;
+        let blockChunk = persistentFailure;
         await chunkContext.route('**/assets/item-details-*.js', route => {
             chunkAttempts++;
-            return persistentFailure || chunkAttempts === 1 ? route.abort() : route.continue();
+            return blockChunk || chunkAttempts === 1 ? route.abort() : route.continue();
         });
         const chunkPage = await chunkContext.newPage();
         await chunkPage.goto('/item/1', { waitUntil: 'commit' });
@@ -80,9 +81,27 @@ try {
             await expect(chunkPage.locator('.comment-list > li')).toHaveCount(fixtures['/item/1'].comments.length);
         }
         assert.equal(chunkAttempts, 2);
+        if (persistentFailure) {
+            await chunkContext.route('https://node-hnapi.herokuapp.com/item/2', route => route.fulfill({
+                json: { ...fixtures['/item/1'], id: 2 }, headers: { 'access-control-allow-origin': '*' },
+            }));
+            await chunkPage.goto('/item/2', { waitUntil: 'commit' });
+            const retry = chunkPage.getByRole('button', { name: 'Reload page' });
+            await expect.poll(() => chunkAttempts).toBe(4);
+            await expect(retry).toBeVisible();
+
+            blockChunk = false;
+            await retry.click();
+            await expect(chunkPage.locator('.comment-list > li')).toHaveCount(fixtures['/item/1'].comments.length);
+            assert.equal(chunkAttempts, 5);
+            assert.deepEqual(await chunkPage.evaluate(() => [
+                sessionStorage.getItem('hn:chunk-reload:/item/1'),
+                sessionStorage.getItem('hn:chunk-reload:/item/2'),
+            ]), ['true', null]);
+        }
         await chunkContext.close();
     }
-    console.log('Lazy routes: one reload recovers a transient chunk failure; a persistent one shows a reload button.');
+    console.log('Lazy routes: one retry per path, a reload button on persistent failure, and the marker cleared after success.');
 
     await checkLegacyWorkerUpgrade(browser, baseURL, fixtures['/news?page=1']);
     console.log('Legacy Angular service worker: the same tab migrated to React under Workbox control; only its scoped caches were removed.');

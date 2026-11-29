@@ -1,7 +1,7 @@
-import { Component, lazy } from 'react';
+import { Component, lazy, useEffect } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 
-const reloadKey = 'hn:chunk-reload';
+const reloadKey = (pathname: string) => `hn:chunk-reload:${pathname}`;
 
 class RouteImportError extends Error {
     constructor(cause: unknown) {
@@ -10,18 +10,21 @@ class RouteImportError extends Error {
 }
 
 export function lazyRoute(load: () => Promise<{ default: ComponentType }>) {
-    return lazy(async () => {
-        const route = await load().catch(cause => { throw new RouteImportError(cause); });
+    return lazy(() => load().catch(cause => { throw new RouteImportError(cause); }));
+}
+
+export function RouteContent({ children, pathname }: { children: ReactNode; pathname: string }) {
+    useEffect(() => {
         try {
-            sessionStorage.removeItem(reloadKey);
+            sessionStorage.removeItem(reloadKey(pathname));
         } catch {
             // Loading the route does not require access to storage.
         }
-        return route;
-    });
+    }, [pathname]);
+    return children;
 }
 
-export class RouteErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+export class RouteErrorBoundary extends Component<{ children: ReactNode; pathname: string }, { failed: boolean }> {
     state = { failed: false };
 
     static getDerivedStateFromError() {
@@ -30,9 +33,10 @@ export class RouteErrorBoundary extends Component<{ children: ReactNode }, { fai
 
     componentDidCatch(error: Error) {
         if (!(error instanceof RouteImportError)) return;
+        const key = reloadKey(this.props.pathname);
         try {
-            if (sessionStorage.getItem(reloadKey)) return;
-            sessionStorage.setItem(reloadKey, 'true');
+            if (sessionStorage.getItem(key)) return;
+            sessionStorage.setItem(key, 'true');
         } catch {
             return;
         }
