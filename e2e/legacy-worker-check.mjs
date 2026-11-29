@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { createServer, get } from 'node:http';
 import { URL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { expect } from '@playwright/test';
@@ -17,9 +17,21 @@ const legacyContentTypes = {
 export async function checkLegacyWorkerUpgrade(browser, productionUrl, fixtures) {
     const originalWorker = gunzipSync(await readFile(new URL('./fixtures/angular9/ngsw-worker.js.gz', import.meta.url)));
     const legacyFiles = JSON.parse(gunzipSync(await readFile(new URL('./fixtures/angular9/app.json.gz', import.meta.url))));
+    const previewOrigin = new URL(productionUrl).origin;
     let reactDeployed = false;
     const server = createServer(async (request, response) => {
-        const path = new URL(request.url, 'http://127.0.0.1').pathname;
+        let target;
+        try {
+            target = new URL(request.url, previewOrigin);
+        } catch {
+            response.writeHead(400).end('Invalid request URL');
+            return;
+        }
+        if (target.origin !== previewOrigin) {
+            response.writeHead(400).end('Expected a preview-origin URL');
+            return;
+        }
+        const path = target.pathname;
         if (!reactDeployed) {
             if (path === '/ngsw-worker.js') {
                 response.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' }).end(originalWorker);
@@ -31,7 +43,7 @@ export async function checkLegacyWorkerUpgrade(browser, productionUrl, fixtures)
             return;
         }
         try {
-            const asset = await fetch(new URL(request.url, productionUrl));
+            const asset = await fetch(target, { redirect: 'manual' });
             const headers = Object.fromEntries(asset.headers);
             delete headers['content-length'];
             delete headers['content-encoding'];
@@ -71,6 +83,13 @@ export async function checkLegacyWorkerUpgrade(browser, productionUrl, fixtures)
             assert(await page.evaluate(async () => (await caches.keys()).some(key => key.startsWith('ngsw:/:') && key.endsWith(':app:cache'))));
 
             reactDeployed = true;
+            const status = await new Promise((resolve, reject) => {
+                get({ host: '127.0.0.1', port: server.address().port, path: new URL('/news/1', baseURL).href }, response => {
+                    response.resume();
+                    resolve(response.statusCode);
+                }).on('error', reject);
+            });
+            assert.equal(status, 400, 'The proxy must reject a request targeting a different origin');
             // Trigger the update check the browser ordinarily schedules on navigation.
             await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
             // Angular's idle update check can hold the old worker open for five seconds.
