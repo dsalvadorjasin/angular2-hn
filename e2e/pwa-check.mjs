@@ -26,7 +26,10 @@ try {
     const page = await context.newPage();
     const manifest = await context.request.get('/manifest.webmanifest');
     assert.equal(manifest.ok(), true);
-    assert.equal((await manifest.json()).display, 'standalone');
+    const { display, id, start_url } = await manifest.json();
+    assert.equal(display, 'standalone');
+    const start = new URL(start_url, manifest.url());
+    assert.equal(new URL(id ?? start, start).href, new URL('/?utm_source=web_app_manifest', baseURL).href);
     await page.goto('/news/1');
     await page.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL.endsWith('/sw.js'));
     await page.reload();

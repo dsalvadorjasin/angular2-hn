@@ -26,6 +26,5 @@
     "background_color": "#ffffff",
     "display": "standalone",
     "orientation": "portrait",
-    "id": "/",
     "start_url": "./?utm_source=web_app_manifest"
 }
