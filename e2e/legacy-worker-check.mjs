@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createServer, get } from 'node:http';
@@ -12,11 +13,19 @@ const legacyContentTypes = {
     json: 'application/json',
     ico: 'image/x-icon',
     html: 'text/html',
+    png: 'image/png',
+    svg: 'image/svg+xml',
+    xml: 'application/xml',
 };
 
 export async function checkLegacyWorkerUpgrade(browser, productionUrl, fixtures) {
     const originalWorker = gunzipSync(await readFile(new URL('./fixtures/angular9/ngsw-worker.js.gz', import.meta.url)));
     const legacyFiles = JSON.parse(gunzipSync(await readFile(new URL('./fixtures/angular9/app.json.gz', import.meta.url))));
+    const { hashTable } = JSON.parse(Buffer.from(legacyFiles['/ngsw.json'], 'base64'));
+    for (const [path, hash] of Object.entries(hashTable)) {
+        assert(Object.hasOwn(legacyFiles, path), `Missing Angular fixture asset: ${path}`);
+        assert.equal(createHash('sha1').update(legacyFiles[path], 'base64').digest('hex'), hash, `Angular fixture hash: ${path}`);
+    }
     const previewOrigin = new URL(productionUrl).origin;
     let reactDeployed = false;
     const server = createServer(async (request, response) => {
