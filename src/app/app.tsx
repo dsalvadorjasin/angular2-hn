@@ -1,14 +1,15 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Footer } from './core/footer/footer';
 import { Header } from './core/header/header';
 import { Feed } from './feeds/feed/feed';
 import { Loader } from './shared/components/loader/loader';
+import { lazyRoute, RouteErrorBoundary } from './shared/components/route-error-boundary';
 import { feedTypes } from './shared/models/feed-type.type';
 import { useSettings } from './shared/settings';
 
-const ItemPage = lazy(() => import('./item-details/item-details'));
-const UserPage = lazy(() => import('./user/user'));
+const ItemPage = lazyRoute(() => import('./item-details/item-details'));
+const UserPage = lazyRoute(() => import('./user/user'));
 
 export function App() {
     const { theme } = useSettings();
@@ -26,15 +27,17 @@ export function App() {
             <div className="body-cover" />
             <div className="wrapper">
                 <Header />
-                <Suspense fallback={<Loader />}>
-                    <Routes>
-                        <Route path="/" element={<Navigate to="/news/1" replace />} />
-                        {feedTypes.map(feed => <Route key={feed} path={`/${feed}/:page`} element={<Feed feedType={feed} />} />)}
-                        <Route path="/item/:id" element={<ItemPage />} />
-                        <Route path="/user/:id" element={<UserPage />} />
-                        <Route path="*" element={null} />
-                    </Routes>
-                </Suspense>
+                <RouteErrorBoundary key={pathname}>
+                    <Suspense fallback={<Loader />}>
+                        <Routes>
+                            <Route path="/" element={<Navigate to="/news/1" replace />} />
+                            {feedTypes.map(feed => <Route key={feed} path={`/${feed}/:page`} element={<Feed feedType={feed} />} />)}
+                            <Route path="/item/:id" element={<ItemPage />} />
+                            <Route path="/user/:id" element={<UserPage />} />
+                            <Route path="*" element={null} />
+                        </Routes>
+                    </Suspense>
+                </RouteErrorBoundary>
                 <Footer />
             </div>
         </div>

@@ -59,6 +59,30 @@ try {
     await context.close();
     console.log('Production PWA: manifest, worker control, cached feed/discussion/profile and uncached offline error verified.');
 
+    for (const persistentFailure of [false, true]) {
+        const chunkContext = await browser.newContext({ baseURL, serviceWorkers: 'block' });
+        await chunkContext.route('https://www.google-analytics.com/**', route => route.fulfill({ body: '' }));
+        await chunkContext.route('https://node-hnapi.herokuapp.com/item/1', route => route.fulfill({
+            json: fixtures['/item/1'], headers: { 'access-control-allow-origin': '*' },
+        }));
+        let chunkAttempts = 0;
+        await chunkContext.route('**/assets/item-details-*.js', route => {
+            chunkAttempts++;
+            return persistentFailure || chunkAttempts === 1 ? route.abort() : route.continue();
+        });
+        const chunkPage = await chunkContext.newPage();
+        await chunkPage.goto('/item/1', { waitUntil: 'commit' });
+        if (persistentFailure) {
+            await expect(chunkPage.getByRole('alert')).toContainText('Could not display this page.');
+            await expect(chunkPage.getByRole('button', { name: 'Reload page' })).toBeVisible();
+        } else {
+            await expect(chunkPage.locator('.comment-list > li')).toHaveCount(fixtures['/item/1'].comments.length);
+        }
+        assert.equal(chunkAttempts, 2);
+        await chunkContext.close();
+    }
+    console.log('Lazy routes: one reload recovers a transient chunk failure; a persistent one shows a reload button.');
+
     const legacyContext = await browser.newContext({ baseURL });
     const legacyPage = await legacyContext.newPage();
     await legacyPage.route('**/legacy-worker-check', route => route.fulfill({ contentType: 'text/html', body: '<title>Legacy worker check</title>' }));
