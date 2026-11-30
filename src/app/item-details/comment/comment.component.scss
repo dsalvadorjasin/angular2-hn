@@ -1,14 +1,12 @@
 @import "../../shared/scss/media";
 @import "../../shared/scss/theme_variables";
 
-:host >>> {
-  a {
+a {
     font-weight: bold;
     text-decoration: none;
     &:hover {
       text-decoration: underline;
     }
-  }
 }
 
 .meta {
