@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import ask from '../e2e/fixtures/ask-1.json' with { type: 'json' };
 import news from '../e2e/fixtures/news-1.json' with { type: 'json' };
@@ -97,6 +99,10 @@ test('Workbox precaches the shell, lazily caches static images, and serves offli
         expect(appCache.some((path) => path.endsWith('.css'))).toBe(true);
         expect(appCache.some((path) => path.startsWith('/assets/icons/'))).toBe(false);
         const icon = '/assets/icons/android-chrome-512x512.png';
+        const image = await readFile(new URL(`../dist${icon}`, import.meta.url));
+        const worker = await readFile(new URL('../dist/sw.js', import.meta.url), 'utf8');
+        expect(worker).toContain(icon.slice(1));
+        expect(worker).toContain(createHash('md5').update(image).digest('hex'));
         expect(await page.evaluate(async (path) => !!(await caches.match(path)), icon)).toBe(false);
         expect(await page.evaluate(async (path) => (await fetch(path)).ok, icon)).toBe(true);
         await expect.poll(() => page.evaluate(async (path) => !!(await caches.match(path)), icon)).toBe(true);

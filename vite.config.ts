@@ -12,8 +12,11 @@ export default defineConfig({
             injectRegister: false,
             manifest: false,
             injectManifest: {
-                globPatterns: ['index.html', 'favicon.ico', 'manifest.json', 'assets/*.{js,css}'],
-                globIgnores: ['assets/icons/**', 'assets/images/**'],
+                dontCacheBustURLsMatching: /^assets\/[^/]+-[\w-]{8}\.(js|css)$/,
+                globPatterns: [
+                    'index.html', 'manifest.json', 'assets/**/*',
+                    '*.{ico,eot,svg,cur,jpg,png,webp,gif,otf,ttf,woff,woff2,ani}',
+                ],
             },
         }),
     ],

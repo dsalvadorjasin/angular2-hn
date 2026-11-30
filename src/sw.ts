@@ -5,7 +5,12 @@ import { CacheFirst } from 'workbox-strategies';
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: PrecacheEntry[] };
 const assetCache = 'hn-static-assets';
 
-precacheAndRoute(self.__WB_MANIFEST);
+const appShell = new Set(['index.html', 'favicon.ico', 'manifest.json']);
+const versionedAssets = self.__WB_MANIFEST;
+precacheAndRoute(versionedAssets.filter((entry) => {
+    const url = typeof entry === 'string' ? entry : entry.url;
+    return appShell.has(url) || /^assets\/[^/]+\.(js|css)$/.test(url);
+}));
 cleanupOutdatedCaches();
 
 registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), {
