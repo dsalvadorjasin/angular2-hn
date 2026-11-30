@@ -57,7 +57,9 @@ export function getFeed(feed: FeedType, page: number, signal: AbortSignal) {
 }
 
 export async function getItem(id: number, signal: AbortSignal): Promise<Item> {
-    const { poll, ...story } = await getJson<ItemResponse>(`${hnApi}/item/${id}`, signal);
+    const item = await getJson<ItemResponse | null>(`${hnApi}/item/${id}`, signal);
+    if (!item || item.id !== id || 'error' in item) throw new Error('Item unavailable');
+    const { poll, ...story } = item;
     if (story.type !== 'poll' || !poll) return story;
     const results = await Promise.all(poll.map((_, i) => getJson<PollResult>(`${hnApi}/item/${story.id + i + 1}`, signal)));
     return { ...story, poll: results };
