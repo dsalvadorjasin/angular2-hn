@@ -31,7 +31,9 @@ export default function ItemDetails() {
     const request = useCallback((signal: AbortSignal) => getItem(Number(id), signal), [id]);
     const result = useRequest(request);
     const story = result?.data;
-    useEffect(() => window.scrollTo(0, 0), [id]);
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [id]);
     const voteCount = story?.poll?.reduce((total, option) => total + option.points, 0) ?? 0;
     return <app-item-details><div className="main-content">
         {!result && <Loader />}
