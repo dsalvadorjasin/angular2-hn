@@ -1,4 +1,17 @@
-@import "./app/shared/scss/themes";
+@use "sass:meta";
+@use "./app/shared/scss/themes";
+
+@include meta.load-css("./app/app.component");
+app-header { @include meta.load-css("./app/core/header/header.component"); }
+app-footer { @include meta.load-css("./app/core/footer/footer.component"); }
+app-settings { @include meta.load-css("./app/core/settings/settings.component"); }
+app-feed { @include meta.load-css("./app/feeds/feed/feed.component"); }
+item { @include meta.load-css("./app/feeds/item/item.component"); }
+app-item-details { @include meta.load-css("./app/item-details/item-details.component"); }
+app-comment { @include meta.load-css("./app/item-details/comment/comment.component"); }
+app-user { @include meta.load-css("./app/user/user.component"); }
+app-loader { @include meta.load-css("./app/shared/components/loader/loader.component"); }
+app-error-message { @include meta.load-css("./app/shared/components/error-message/error-message.component"); }
 
 html {
   height: 100%;
