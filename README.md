@@ -101,7 +101,7 @@ npx ng build --configuration=production
 npx ng serve --port 4200   # Optional: serve the Angular contract reference
 ```
 
-Back in the React checkout on Node 24, run `BASE_URL=http://localhost:4200 npm run test:e2e` to run the unchanged contract against Angular. Run `npm run test:pwa` to build React and exercise the real Angular-to-Workbox upgrade on one origin, offline navigation, and stale chunks. Set `ANGULAR_DIST` if the production Angular output is not at `../angular2-hn-angular-reference/dist/angular-hnpwa`.
+Back in the React checkout on Node 24, run `BASE_URL=http://localhost:4200 npm run test:e2e -- --grep-invert @react-only` to run the browser suite against Angular, excluding React-only regressions. Run `npm run test:pwa` to build React and exercise the real Angular-to-Workbox upgrade on one origin, offline navigation, and stale chunks. Set `ANGULAR_DIST` if the production Angular output is not at `../angular2-hn-angular-reference/dist/angular-hnpwa`.
 
 ## Contributors
 
